@@ -2,9 +2,16 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Archivio</title>
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#f3efe6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121419" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Archivio">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icona-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232f5bb7'/%3E%3Crect x='13' y='16' width='38' height='10' rx='3' fill='%23f2c26b'/%3E%3Cpath d='M16 26h32v19a4 4 0 0 1-4 4H20a4 4 0 0 1-4-4z' fill='%23fff8ea'/%3E%3C/svg%3E">
 <style>
 :root { color-scheme: light dark; }
@@ -22,12 +29,19 @@ p { color: #6a6f7c; margin: 6px 0; }
 a.bottone { display: inline-block; margin-top: 14px; background: #2f5bb7; color: #fff; text-decoration: none;
   font-weight: 600; padding: 12px 22px; border-radius: 12px; }
 .spento { display: none; }
+.inst-tasto { margin-top: 12px; color: #2f5bb7; }
+@media (prefers-color-scheme: dark) { .inst-tasto { color: #9bb8f5; } }
 </style>
 </head>
 <body>
 <div class="carta">
   <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2f5bb7"/><rect x="13" y="16" width="38" height="10" rx="3" fill="#f2c26b"/><path d="M16 26h32v19a4 4 0 0 1-4 4H20a4 4 0 0 1-4-4z" fill="#fff8ea"/><rect x="26" y="31" width="12" height="4" rx="2" fill="#c98a2b"/></svg>
   <h1>Archivio</h1>
+  <div id="porta" class="spento">
+    <p id="porta-testo">Vuoi averlo come app, con la sua icona?</p>
+    <a class="bottone" id="apri" href="#">Apri l'archivio</a>
+    <div id="posto-app"></div>
+  </div>
   <div id="vai"><p>Ti porto all'archivio…</p><span class="ruota"></span></div>
   <div id="spento" class="spento">
     <p><b>L'archivio in questo momento non è raggiungibile.</b></p>
@@ -44,12 +58,24 @@ a.bottone { display: inline-block; margin-top: 14px; background: #2f5bb7; color:
     if (r.ok) { const d = await r.json(); url = (d.url || "").replace(/\/+$/, ""); }
   } catch {}
   if (url && /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(url)) {
-    location.replace(imposta ? url + "/imposta#t=" + encodeURIComponent(imposta) : url + "/");
+    if (imposta) return location.replace(url + "/imposta#t=" + encodeURIComponent(imposta));
+    /* Come app (icona nella schermata Home) la porta resta sotto: chiudendo l'archivio si ritrova il pulsante.
+       Sul telefono, la prima volta (o con #app nel link), si ferma qui per proporre l'icona; poi va dritto. */
+    const comeApp = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+    const telefono = /iPhone|iPod|iPad|Android/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    let vista = false;
+    try { vista = localStorage.getItem("archivio-porta") === "1"; localStorage.setItem("archivio-porta", "1"); } catch {}
+    if (!comeApp && location.hash !== "#app" && (!telefono || vista)) return location.replace(url + "/");
+    document.getElementById("vai").style.display = "none";
+    document.getElementById("porta").style.display = "block";
+    document.getElementById("apri").href = url + "/";
+    if (comeApp) { document.getElementById("porta-testo").textContent = "Se l'hai chiuso, riaprilo da qui."; location.href = url + "/"; }
   } else {
     document.getElementById("vai").style.display = "none";
     document.getElementById("spento").style.display = "block";
   }
 })();
 </script>
+<script src="/installa.js?v=1" data-dopo="#posto-app" data-nome="Archivio" data-nota="La password si rimette nell’app la prima volta."></script>
 </body>
 </html>
